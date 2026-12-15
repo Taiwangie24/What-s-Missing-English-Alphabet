@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>WHAT'S MISSING? – POP THE ALPHABET!</title>
+    <!-- Load Tailwind CSS for layout and responsive styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Fredoka Font for bubbly, kid-friendly UI & Andika for authentic schoolbook letterforms (single-story a/g) -->
+    <link href="https://fonts.googleapis.com/css2?family=Andika:wght@700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+    <!-- Load Tone.js for procedural sound effects (no external audio URLs) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Load Canvas Confetti for the Winner Screen celebration -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        /* Custom styles for cartoon aesthetics, smooth animations, and touch responsiveness */
+        * {
+            font-family: 'Fredoka', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none; /* Prevent browser pull-to-refresh or scrolling during drags */
+        }
+
+        /* Authentic early-literacy font for letter pairs (single-story 'a' and 'g', clear 'I'/'l') */
+        .font-school-letters {
+            font-family: 'Andika', 'Comic Sans MS', sans-serif;
+            letter-spacing: 0.02em;
+        }
+
+        body {
+            background: linear-gradient(180deg, #7DD3FC 0%, #BAE6FD 55%, #86EFAC 55%, #4ADE80 100%);
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* Floating cloud animations */
+        @keyframes floatCloud {
+            0%, 100% { transform: translateX(0px); }
+            50% { transform: translateX(25px); }
+        }
+        .cloud-slow { animation: floatCloud 9s ease-in-out infinite; }
+        .cloud-fast { animation: floatCloud 6s ease-in-out infinite reverse; }
+
+        /* Gentle balloon bobbing */
+        @keyframes bobBalloon {
+            0%, 100% { transform: translateY(0px) rotate(-2deg); }
+            50% { transform: translateY(-10px) rotate(2deg); }
+        }
+        .balloon-idle {
+            animation: bobBalloon 3s ease-in-out infinite;
+        }
+
+        /* Shake animation for wrong drops */
+        @keyframes shakeError {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-14px) rotate(-4deg); }
+            40% { transform: translateX(14px) rotate(4deg); }
+            60% { transform: translateX(-10px) rotate(-2deg); }
+            80% { transform: translateX(10px) rotate(2deg); }
+        }
+        .animate-shake {
+            animation: shakeError 0.45s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        /* Pop/Bounce animation for correct drops */
+        @keyframes popSuccess {
+            0% { transform: scale(0.8); }
+            50% { transform: scale(1.18); }
+            100% { transform: scale(1); }
+        }
+        .animate-pop {
+            animation: popSuccess 0.4s ease-out forwards;
+        }
+
+        /* Chunky 3D Cartoon Buttons */
+        .btn-cartoon {
+            transition: all 0.1s ease;
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.25);
+        }
+        .btn-cartoon:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+        }
+
+        /* Dropzone dashed pulse */
+        @keyframes pulseZone {
+            0%, 100% { border-color: #F59E0B; background-color: rgba(254, 243, 199, 0.85); }
+            50% { border-color: #EA580C; background-color: rgba(253, 230, 138, 0.95); }
+        }
+        .dropzone-active {
+            animation: pulseZone 1.8s infinite;
+        }
+        .dropzone-hover {
+            transform: scale(1.1);
+            border-color: #10B981 !important;
+            background-color: #D1FAE5 !important;
+            box-shadow: 0 0 25px rgba(16, 185, 129, 0.6);
+        }
+
+        /* Draggable Balloon Styling */
+        .draggable-balloon {
+            cursor: grab;
+            transition: transform 0.15s ease, filter 0.15s ease;
+            will-change: transform, left, top;
+        }
+        .draggable-balloon.dragging {
+            cursor: grabbing;
+            z-index: 999 !important;
+            animation: none !important;
+            transform: scale(1.12) !important;
+            filter: drop-shadow(0 18px 20px rgba(0,0,0,0.3));
+        }
+
+        /* Custom scrollbar for leaderboard if many groups play */
+        .leaderboard-scroll {
+            touch-action: pan-y;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body class="relative flex items-center justify-center">
+
+    <!-- ==================== DECORATIVE CARTOON BACKGROUND ==================== -->
+    <div id="scenery" class="fixed inset-0 pointer-events-none overflow-hidden z-0">
+        <!-- Sun -->
+        <div class="absolute -top-10 -left-10 w-44 h-44 bg-yellow-300 rounded-full border-8 border-yellow-200 shadow-lg flex items-center justify-center">
+            <div class="w-32 h-32 bg-yellow-400 rounded-full"></div>
+        </div>
+
+        <!-- Rainbow Arch -->
+        <svg class="absolute top-6 right-1/4 w-96 h-48 opacity-75" viewBox="0 0 400 200">
+            <path d="M 20 200 A 180 180 0 0 1 380 200" fill="none" stroke="#FCA5A5" stroke-width="16"/>
+            <path d="M 36 200 A 164 164 0 0 1 364 200" fill="none" stroke="#FCD34D" stroke-width="16"/>
+            <path d="M 52 200 A 148 148 0 0 1 348 200" fill="none" stroke="#86EFAC" stroke-width="16"/>
+            <path d="M 68 200 A 132 132 0 0 1 332 200" fill="none" stroke="#93C5FD" stroke-width="16"/>
+            <path d="M 84 200 A 116 116 0 0 1 316 200" fill="none" stroke="#D8B4FE" stroke-width="16"/>
+        </svg>
+
+        <!-- Cute Clouds -->
+        <svg class="cloud-slow absolute top-8 left-1/4 w-36 h-20 text-white opacity-90" viewBox="0 0 120 60" fill="currentColor">
+            <circle cx="30" cy="35" r="20"/><circle cx="55" cy="25" r="25"/><circle cx="85" cy="35" r="20"/><rect x="25" y="35" width="60" height="20" rx="10"/>
+        </svg>
+        <svg class="cloud-fast absolute top-24 right-1/3 w-28 h-16 text-white opacity-80" viewBox="0 0 120 60" fill="currentColor">
+            <circle cx="30" cy="35" r="20"/><circle cx="55" cy="25" r="25"/><circle cx="85" cy="35" r="20"/><rect x="25" y="35" width="60" height="20" rx="10"/>
+        </svg>
+
+        <!-- Twinkling Stars -->
+        <div class="absolute top-12 left-1/2 text-yellow-200 text-3xl">★</div>
+        <div class="absolute top-32 left-16 text-yellow-100 text-2xl">✦</div>
+        <div class="absolute top-16 right-1/2 text-white text-2xl">★</div>
+
+        <!-- Grass Hills & Flowers -->
+        <div class="absolute bottom-0 left-0 right-0 h-24 bg-emerald-500 rounded-t-[100%] scale-x-125 opacity-60"></div>
+        <!-- Decorative Flowers -->
+        <div class="absolute bottom-4 left-12 text-3xl">🌸</div>
+        <div class="absolute bottom-8 left-36 text-2xl">🌼</div>
+        <div class="absolute bottom-5 left-1/3 text-3xl">🌷</div>
+        <div class="absolute bottom-6 right-1/3 text-3xl">🌻</div>
+        <div class="absolute bottom-4 right-16 text-3xl">🌸</div>
+    </div>
+
+    <!-- ==================== MAIN 16:9 WIDESCREEN GAME CONTAINER ==================== -->
+    <div id="app-wrapper" class="relative z-10 w-full h-full max-w-[1600px] max-h-[900px] p-3 md:p-5 flex flex-col justify-between">
+
+        <!-- ==================== SCREEN 1: SETUP / GROUP ENTRY SCREEN ==================== -->
+        <div id="screen-setup" class="w-full h-full flex flex-col items-center justify-center">
+            <div class="bg-white/95 backdrop-blur-md border-8 border-amber-400 rounded-[2.5rem] p-6 md:p-10 shadow-2xl max-w-4xl w-full flex flex-col items-center text-center">
+                
+                <!-- Title Banner -->
+                <div class="bg-gradient-to-r from-pink-500 via-amber-400 to-sky-500 text-white px-8 py-3 rounded-full shadow-md mb-3 border-4 border-white">
+                    <span class="text-lg md:text-xl font-bold tracking-wider uppercase">Classroom Alphabet Challenge</span>
+                </div>
+                <h1 class="text-4xl md:text-6xl font-bold text-slate-800 tracking-tight mb-2 drop-shadow-sm">
+                    WHAT'S MISSING?
+                </h1>
+                <h2 class="text-2xl md:text-3xl font-bold text-pink-500 mb-6">
+                    🎈 POP THE ALPHABET! 🎈
+                </h2>
+
+                <!-- Group Selection & Input Area -->
+                <div class="w-full bg-sky-50 border-4 border-sky-200 rounded-3xl p-5 mb-6">
+                    <label class="block text-xl font-bold text-slate-700 mb-3">
+                        Select or Enter Group Name:
+                    </label>
+                    
+                    <!-- Quick Tap Preset Buttons for Teachers -->
+                    <div id="preset-groups" class="flex flex-wrap justify-center gap-2.5 mb-4">
+                        <button type="button" onclick="selectPresetGroup('Group 1')" class="preset-btn bg-rose-400 hover:bg-rose-500 text-white font-bold px-4 py-2 rounded-2xl text-lg shadow">Group 1</button>
+                        <button type="button" onclick="selectPresetGroup('Group 2')" class="preset-btn bg-amber-400 hover:bg-amber-500 text-white font-bold px-4 py-2 rounded-2xl text-lg shadow">Group 2</button>
+                        <button type="button" onclick="selectPresetGroup('Group 3')" class="preset-btn bg-emerald-400 hover:bg-emerald-500 text-white font-bold px-4 py-2 rounded-2xl text-lg shadow">Group 3</button>
+                        <button type="button" onclick="selectPresetGroup('Group 4')" class="preset-btn bg-sky-400 hover:bg-sky-500 text-white font-bold px-4 py-2 rounded-2xl text-lg shadow">Group 4</button>
+                        <button type="button" onclick="selectPresetGroup('Group 5')" class="preset-btn bg-purple-400 hover:bg-purple-500 text-white font-bold px-4 py-2 rounded-2xl text-lg shadow">Group 5</button>
+                        <button type="button" onclick="selectPresetGroup('Group 6')" class="preset-btn bg-pink-400 hover:bg-pink-500 text-white font-bold px-4 py-2 rounded-2xl text-lg shadow">Group 6</button>
+                    </div>
+
+                    <input id="group-name-input" type="text" value="Group 1" maxlength="20" placeholder="Type Group Name..."
+                        class="w-full max-w-md text-center text-2xl md:text-3xl font-bold text-slate-800 bg-white border-4 border-sky-400 rounded-2xl py-3 px-4 focus:outline-none focus:border-pink-500 shadow-inner"
+                        style="touch-action: auto; user-select: text; -webkit-user-select: text;">
+                </div>
+
+                <!-- Game Rules Quick Summary -->
+                <div class="grid grid-cols-3 gap-4 w-full mb-6 text-slate-700">
+                    <div class="bg-amber-100 border-2 border-amber-300 rounded-2xl p-3">
+                        <div class="text-2xl font-bold text-amber-600">20 Questions</div>
+                        <div class="text-sm font-medium">10 Sequences + 10 Pictures</div>
+                    </div>
+                    <div class="bg-rose-100 border-2 border-rose-300 rounded-2xl p-3">
+                        <div class="text-2xl font-bold text-rose-600">2 Minutes</div>
+                        <div class="text-sm font-medium">120s to beat the clock!</div>
+                    </div>
+                    <div class="bg-emerald-100 border-2 border-emerald-300 rounded-2xl p-3">
+                        <div class="text-2xl font-bold text-emerald-600">Drag & Drop</div>
+                        <div class="text-sm font-medium">Touch & pull balloon</div>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex flex-wrap items-center justify-center gap-4">
+                    <button id="btn-start-game" onclick="startGame()"
+                        class="btn-cartoon bg-emerald-500 hover:bg-emerald-400 text-white text-2xl md:text-3xl font-bold px-10 py-4 rounded-3xl border-4 border-emerald-200 cursor-pointer">
+                        ▶ START GAME
+                    </button>
+
+                    <button id="btn-view-winner-setup" onclick="showWinnerScreen()"
+                        class="hidden btn-cartoon bg-amber-500 hover:bg-amber-400 text-white text-xl md:text-2xl font-bold px-7 py-4 rounded-3xl border-4 border-amber-200 cursor-pointer">
+                        🏆 LEADERBOARD (<span id="saved-count-badge">0</span>)
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== SCREEN 2: ACTIVE GAMEPLAY SCREEN ==================== -->
+        <div id="screen-game" class="hidden w-full h-full flex flex-col justify-between">
+            
+            <!-- Top Header Bar -->
+            <div class="flex items-center justify-between bg-white/90 backdrop-blur-sm border-4 border-sky-300 rounded-3xl px-6 py-2.5 shadow-md">
+                <div class="flex items-center gap-3">
+                    <span class="bg-pink-500 text-white font-bold px-4 py-1.5 rounded-2xl text-xl shadow-sm" id="hud-group-name">
+                        Group 1
+                    </span>
+                    <span class="text-slate-700 font-bold text-xl md:text-2xl hidden sm:inline">
+                        WHAT'S MISSING? – POP THE ALPHABET!
+                    </span>
+                </div>
+                <div class="text-slate-600 font-bold text-lg bg-amber-100 px-4 py-1 rounded-2xl border-2 border-amber-300">
+                    Drag the matching balloon into the empty box!
+                </div>
+            </div>
+
+            <!-- Main Widescreen Split: Left/Center Playfield + Right Timer & Score Panel -->
+            <div class="flex-1 flex flex-row gap-4 md:gap-6 my-2 overflow-hidden">
+                
+                <!-- LEFT/CENTER PLAYFIELD (Ergonomically positioned in lower 72% for 3rd graders) -->
+                <div id="playfield" class="relative flex-1 bg-white/75 backdrop-blur-sm border-6 border-white rounded-[2.5rem] shadow-xl flex flex-col justify-end p-4 md:p-6">
+                    
+                    <!-- ERGO-REACH CONTAINER: Keeps balloons & dropzones low enough for short 3rd graders -->
+                    <div class="w-full h-[76%] flex flex-col justify-between">
+                        
+                        <!-- BALLOON OPTIONS ROW (Lowered for easy reach) -->
+                        <div class="w-full flex flex-col items-center">
+                            <div class="text-slate-600 font-bold text-base md:text-lg mb-1 uppercase tracking-wide">
+                                Tap & Drag One Balloon Down:
+                            </div>
+                            <div id="balloon-dock" class="w-full h-36 md:h-40 flex items-center justify-around px-4 md:px-12 relative">
+                                <!-- 3 Balloon Slots injected dynamically -->
+                            </div>
+                        </div>
+
+                        <!-- FEEDBACK BANNER -->
+                        <div id="feedback-banner" class="h-10 flex items-center justify-center pointer-events-none">
+                            <span id="feedback-text" class="opacity-0 transition-opacity duration-200 text-xl md:text-2xl font-bold px-6 py-1 rounded-full shadow-md">
+                                Great Job!
+                            </span>
+                        </div>
+
+                        <!-- ALPHABET SEQUENCE / PICTURE WITH DROPZONE -->
+                        <div class="w-full flex-1 max-h-56 flex flex-col items-center justify-center bg-sky-50/90 border-4 border-sky-200 rounded-[2rem] p-3 md:p-4 shadow-inner">
+                            <div id="sequence-container" class="flex items-center justify-center gap-2 sm:gap-4 md:gap-6 w-full">
+                                <!-- 5 Sequence Cards or Picture + Dropzone injected dynamically -->
+                            </div>
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- RIGHT SIDE PANEL: BIG TIMER, PROGRESS, CORRECT, MISTAKES -->
+                <div class="w-56 md:w-72 flex flex-col justify-between gap-3 shrink-0">
+                    
+                    <!-- BIG TIMER CARD -->
+                    <div id="timer-card" class="bg-white border-6 border-amber-400 rounded-[2rem] p-4 shadow-xl flex flex-col items-center justify-center text-center">
+                        <div class="text-slate-500 font-bold text-lg uppercase tracking-wider">TIME LEFT</div>
+                        <div id="hud-timer" class="text-6xl md:text-7xl font-bold text-amber-500 leading-none my-1 tabular-nums">
+                            120
+                        </div>
+                        <div class="text-slate-400 font-bold text-sm">SECONDS</div>
+                    </div>
+
+                    <!-- QUESTION PROGRESS CARD -->
+                    <div class="bg-white border-4 border-sky-400 rounded-3xl p-4 shadow-lg flex flex-col items-center justify-center text-center">
+                        <div class="text-slate-500 font-bold text-base uppercase">QUESTION</div>
+                        <div id="hud-question" class="text-4xl md:text-5xl font-bold text-sky-600 tabular-nums">
+                            1/20
+                        </div>
+                    </div>
+
+                    <!-- CORRECT ANSWERS CARD -->
+                    <div class="bg-emerald-50 border-4 border-emerald-400 rounded-3xl p-3.5 shadow-lg flex items-center justify-between px-5">
+                        <div class="text-left">
+                            <div class="text-emerald-700 font-bold text-sm uppercase">CORRECT</div>
+                            <div class="text-emerald-600 text-xs font-semibold">Stars Earned</div>
+                        </div>
+                        <div id="hud-correct" class="text-4xl md:text-5xl font-bold text-emerald-600 tabular-nums">
+                            0
+                        </div>
+                    </div>
+
+                    <!-- MISTAKES CARD -->
+                    <div class="bg-rose-50 border-4 border-rose-400 rounded-3xl p-3.5 shadow-lg flex items-center justify-between px-5">
+                        <div class="text-left">
+                            <div class="text-rose-700 font-bold text-sm uppercase">MISTAKES</div>
+                            <div class="text-rose-600 text-xs font-semibold">Wrong Drops</div>
+                        </div>
+                        <div id="hud-mistakes" class="text-4xl md:text-5xl font-bold text-rose-600 tabular-nums">
+                            0
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== SCREEN 3: GROUP ROUND SUMMARY MODAL ==================== -->
+        <div id="screen-round-end" class="hidden w-full h-full flex items-center justify-center">
+            <div class="bg-white/95 backdrop-blur-md border-8 border-sky-400 rounded-[2.5rem] p-8 md:p-10 shadow-2xl max-w-3xl w-full text-center flex flex-col items-center">
+                
+                <div id="round-end-badge" class="bg-emerald-500 text-white text-xl font-bold px-6 py-2 rounded-full mb-3 shadow">
+                    ROUND COMPLETE!
+                </div>
+                
+                <h2 id="round-end-title" class="text-4xl md:text-5xl font-bold text-slate-800 mb-6">
+                    Group 1 Finished!
+                </h2>
+
+                <!-- Stats Grid -->
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 w-full mb-8">
+                    <div class="bg-sky-100 border-4 border-sky-300 rounded-3xl p-4">
+                        <div class="text-slate-600 font-bold text-sm uppercase">Status</div>
+                        <div id="res-status" class="text-2xl font-bold text-sky-700 mt-1">Finished</div>
+                    </div>
+                    <div class="bg-amber-100 border-4 border-amber-300 rounded-3xl p-4">
+                        <div class="text-slate-600 font-bold text-sm uppercase">Time Used</div>
+                        <div id="res-time" class="text-3xl font-bold text-amber-600 mt-1">32s</div>
+                    </div>
+                    <div class="bg-emerald-100 border-4 border-emerald-300 rounded-3xl p-4">
+                        <div class="text-slate-600 font-bold text-sm uppercase">Correct</div>
+                        <div id="res-correct" class="text-3xl font-bold text-emerald-600 mt-1">20/20</div>
+                    </div>
+                    <div class="bg-rose-100 border-4 border-rose-300 rounded-3xl p-4">
+                        <div class="text-slate-600 font-bold text-sm uppercase">Mistakes</div>
+                        <div id="res-mistakes" class="text-3xl font-bold text-rose-600 mt-1">0</div>
+                    </div>
+                </div>
+
+                <!-- Teacher Navigation Buttons -->
+                <div class="flex flex-wrap items-center justify-center gap-5">
+                    <button onclick="prepareNextGroup()"
+                        class="btn-cartoon bg-sky-500 hover:bg-sky-400 text-white text-2xl font-bold px-8 py-4 rounded-3xl border-4 border-sky-200 cursor-pointer">
+                        ➡ NEXT GROUP
+                    </button>
+
+                    <button onclick="showWinnerScreen()"
+                        class="btn-cartoon bg-amber-500 hover:bg-amber-400 text-white text-2xl font-bold px-8 py-4 rounded-3xl border-4 border-amber-200 cursor-pointer">
+                        🏆 FINISH & SEE WINNERS
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== SCREEN 4: WINNER & LEADERBOARD SCREEN ==================== -->
+        <div id="screen-winner" class="hidden w-full h-full flex items-center justify-center">
+            <div class="bg-white/95 backdrop-blur-md border-8 border-amber-400 rounded-[2.5rem] p-6 md:p-8 shadow-2xl max-w-5xl w-full h-full max-h-[820px] flex flex-col items-center justify-between text-center">
+                
+                <!-- Celebration Header -->
+                <div>
+                    <div class="flex items-center justify-center gap-3 text-3xl md:text-4xl mb-1">
+                        <span>🎈</span><span>⭐</span><span>🏆</span><span>⭐</span><span>🎈</span>
+                    </div>
+                    <h1 class="text-4xl md:text-5xl font-bold text-pink-500 tracking-tight">
+                        GREAT JOB!
+                    </h1>
+                    <h2 class="text-2xl md:text-3xl font-bold text-amber-500">
+                        YOU ARE ALPHABET CHAMPIONS!
+                    </h2>
+                </div>
+
+                <!-- Leaderboard Table Container -->
+                <div class="w-full flex-1 my-4 bg-sky-50 border-4 border-sky-200 rounded-3xl p-4 leaderboard-scroll">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b-4 border-sky-200 text-slate-600 text-lg md:text-xl">
+                                <th class="py-2 px-3">Rank</th>
+                                <th class="py-2 px-3">Group Name</th>
+                                <th class="py-2 px-3 text-center">Completed</th>
+                                <th class="py-2 px-3 text-center">Mistakes</th>
+                                <th class="py-2 px-3 text-right">Time</th>
+                            </tr>
+                        </thead>
+                        <tbody id="leaderboard-body" class="text-lg md:text-2xl font-bold text-slate-800">
+                            <!-- Ranked rows injected dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Required Bottom Action Buttons -->
+                <div class="flex flex-wrap items-center justify-center gap-4">
+                    <button onclick="prepareNextGroup()"
+                        class="btn-cartoon bg-sky-500 hover:bg-sky-400 text-white text-xl md:text-2xl font-bold px-6 py-3.5 rounded-3xl border-4 border-sky-200 cursor-pointer">
+                        ➡ NEXT GROUP
+                    </button>
+
+                    <button onclick="playAgainSameGroup()"
+                        class="btn-cartoon bg-emerald-500 hover:bg-emerald-400 text-white text-xl md:text-2xl font-bold px-6 py-3.5 rounded-3xl border-4 border-emerald-200 cursor-pointer">
+                        🔄 PLAY AGAIN
+                    </button>
+
+                    <button onclick="confirmResetScores()"
+                        class="btn-cartoon bg-rose-500 hover:bg-rose-400 text-white text-xl md:text-2xl font-bold px-6 py-3.5 rounded-3xl border-4 border-rose-200 cursor-pointer">
+                        🗑️ RESET SCORES
+                    </button>
+                </div>
+
+                <!-- Custom Inline Reset Confirmation Bar (Replaces browser confirm()) -->
+                <div id="reset-confirm-bar" class="hidden mt-3 bg-rose-100 border-4 border-rose-400 rounded-2xl px-6 py-2.5 flex items-center gap-4">
+                    <span class="text-rose-800 font-bold text-lg">Clear all group scores?</span>
+                    <button onclick="executeResetScores()" class="bg-rose-600 text-white font-bold px-4 py-1.5 rounded-xl">Yes, Reset</button>
+                    <button onclick="cancelResetScores()" class="bg-slate-400 text-white font-bold px-4 py-1.5 rounded-xl">Cancel</button>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ==================== GAME LOGIC & DRAG-AND-DROP ENGINE ==================== -->
+    <script>
+        /**
+         * Complete Alphabet Pairs (Aa to Zz)
+         * Every displayed letter strictly pairs Uppercase + Lowercase together.
+         */
+        const ALPHABET_PAIRS = [
+            "Aa", "Bb", "Cc", "Dd", "Ee", "Ff", "Gg", "Hh", "Ii", "Jj",
+            "Kk", "Ll", "Mm", "Nn", "Oo", "Pp", "Qq", "Rr", "Ss", "Tt",
+            "Uu", "Vv", "Ww", "Xx", "Yy", "Zz"
+        ];
+
+        /**
+         * Easy ESL Beginning-Sound Picture Bank (10 Items)
+         * Apple (Aa), Banana (Bb), Cat (Cc), Fish (Ff), Juice (Jj),
+         * Monkey (Mm), Tiger (Tt), Van (Vv), Yo-yo (Yy), Zebra (Zz).
+         */
+        const PHONICS_BANK = [
+            { letter: "Aa", items: [{ emoji: "🍎", label: "Apple" }] },
+            { letter: "Bb", items: [{ emoji: "🍌", label: "Banana" }] },
+            { letter: "Cc", items: [{ emoji: "🐱", label: "Cat" }] },
+            { letter: "Ff", items: [{ emoji: "🐟", label: "Fish" }] },
+            { letter: "Jj", items: [{ emoji: "🧃", label: "Juice" }] },
+            { letter: "Mm", items: [{ emoji: "🐵", label: "Monkey" }] },
+            { letter: "Tt", items: [{ emoji: "🐯", label: "Tiger" }] },
+            { letter: "Vv", items: [{ emoji: "🚐", label: "Van" }] },
+            { letter: "Yy", items: [{ emoji: "🪀", label: "Yo-yo" }] },
+            { letter: "Zz", items: [{ emoji: "🦓", label: "Zebra" }] }
+        ];
+
+        const TOTAL_QUESTIONS = 20;
+        const ROUND_DURATION = 120;
+
+        // Pastel Balloon Color Palettes
+        const BALLOON_THEMES = [
+            { body: "#FDA4AF", border: "#F43F5E", highlight: "#FFE4E6", knot: "#E11D48" }, // Pastel Rose
+            { body: "#FDE047", border: "#EAB308", highlight: "#FEF9C3", knot: "#CA8A04" }, // Pastel Yellow
+            { body: "#86EFAC", border: "#22C55E", highlight: "#DCFCE7", knot: "#16A34A" }, // Pastel Mint
+            { body: "#93C5FD", border: "#3B82F6", highlight: "#DBEAFE", knot: "#2563EB" }, // Pastel Sky
+            { body: "#D8B4FE", border: "#A855F7", highlight: "#F3E8FF", knot: "#9333EA" }, // Pastel Lavender
+            { body: "#FDBA74", border: "#F97316", highlight: "#FFEDD5", knot: "#EA580C" }  // Pastel Peach
+        ];
+
+        // Global Game State
+        const state = {
+            currentGroup: "Group 1",
+            questions: [],
+            currentQuestionIndex: 0,
+            correctCount: 0,
+            mistakesCount: 0,
+            timeLeft: ROUND_DURATION,
+            timerInterval: null,
+            isPlaying: false,
+            isTransitioning: false,
+            groupRecords: [],
+            activeDrag: null
+        };
+
+        // Tone.js Synth Setup
+        let synth = null;
+        async function initAudio() {
+            try {
+                if (typeof Tone !== 'undefined') {
+                    await Tone.start();
+                    if (!synth) {
+                        synth = new Tone.PolySynth(Tone.Synth).toDestination();
+                    }
+                }
+            } catch (e) {
+                console.warn("Audio initialization skipped:", e);
+            }
+        }
+
+        function selectPresetGroup(name) {
+            document.getElementById('group-name-input').value = name;
+        }
+
+        function showScreen(screenId) {
+            ['screen-setup', 'screen-game', 'screen-round-end', 'screen-winner'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(screenId).classList.remove('hidden');
+        }
+
+        function playSound(type) {
+            try {
+                if (!synth) return;
+                const now = Tone.now();
+                if (type === 'pickup') {
+                    synth.triggerAttackRelease("C5", "32n", now);
+                } else if (type === 'correct') {
+                    // Cheerful ascending major triad chime
+                    synth.triggerAttackRelease("C5", "16n", now);
+                    synth.triggerAttackRelease("E5", "16n", now + 0.08);
+                    synth.triggerAttackRelease("G5", "16n", now + 0.16);
+                    synth.triggerAttackRelease("C6", "8n", now + 0.24);
+                } else if (type === 'wrong') {
+                    // Gentle low boing sound
+                    synth.triggerAttackRelease("E3", "16n", now);
+                    synth.triggerAttackRelease("C3", "8n", now + 0.1);
+                } else if (type === 'win') {
+                    // Fanfare
+                    synth.triggerAttackRelease(["C5", "E5", "G5"], "8n", now);
+                    synth.triggerAttackRelease(["D5", "F5", "A5"], "8n", now + 0.15);
+                    synth.triggerAttackRelease(["E5", "G5", "B5"], "8n", now + 0.30);
+                    synth.triggerAttackRelease(["C5", "E5", "G5", "C6"], "2n", now + 0.45);
+                }
+            } catch (e) {
+                // Fail silently if audio is blocked
+            }
+        }
+
+        /**
+         * Generate 20 Unique Questions from Aa to Zz:
+         * - Questions 1 to 10: Alphabet Sequences (beginning, middle, end missing positions)
+         * - Questions 11 to 20: Beginning-Sound Picture Questions (10 picture items)
+         */
+        function generateRoundQuestions() {
+            const generated = [];
+            const usedSignatures = new Set();
+
+            // --- PART 1: 10 Alphabet Sequence Questions ---
+            const positionPool = [0, 1, 2, 3, 4, 0, 2, 4, 1, 3];
+            for (let i = positionPool.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [positionPool[i], positionPool[j]] = [positionPool[j], positionPool[i]];
+            }
+
+            let safetyCounter = 0;
+            while (generated.length < 10 && safetyCounter < 200) {
+                safetyCounter++;
+                const startIdx = Math.floor(Math.random() * (ALPHABET_PAIRS.length - 4));
+                const missingOffset = positionPool[generated.length];
+                const missingLetterIdx = startIdx + missingOffset;
+                const signature = `${startIdx}-${missingOffset}`;
+
+                if (usedSignatures.has(signature)) continue;
+                usedSignatures.add(signature);
+
+                const sequence = [];
+                for (let k = 0; k < 5; k++) {
+                    sequence.push(ALPHABET_PAIRS[startIdx + k]);
+                }
+
+                const correctAnswer = ALPHABET_PAIRS[missingLetterIdx];
+                const options = buildThreeBalloonOptions(correctAnswer);
+
+                generated.push({
+                    type: 'sequence',
+                    sequence,
+                    missingIndex: missingOffset,
+                    correctAnswer,
+                    options
+                });
+            }
+
+            // --- PART 2: 10 Beginning-Sound Picture Questions ---
+            const shuffledPhonics = [...PHONICS_BANK].sort(() => Math.random() - 0.5).slice(0, 10);
+
+            shuffledPhonics.forEach(entry => {
+                const correctAnswer = entry.letter;
+                const chosenItems = [...entry.items];
+                const options = buildThreeBalloonOptions(correctAnswer);
+
+                generated.push({
+                    type: 'picture',
+                    pictures: chosenItems,
+                    correctAnswer,
+                    options
+                });
+            });
+
+            return generated;
+        }
+
+        /**
+         * Helper: Build 3 randomized Aa-Zz balloon options containing 1 correct answer + 2 distractors
+         */
+        function buildThreeBalloonOptions(correctAnswer) {
+            const distractors = [];
+            while (distractors.length < 2) {
+                const randIdx = Math.floor(Math.random() * ALPHABET_PAIRS.length);
+                const candidate = ALPHABET_PAIRS[randIdx];
+                if (candidate !== correctAnswer && !distractors.includes(candidate)) {
+                    distractors.push(candidate);
+                }
+            }
+            const options = [correctAnswer, ...distractors];
+            for (let i = options.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [options[i], options[j]] = [options[j], options[i]];
+            }
+            return options;
+        }
+
+        /**
+         * Start a 2-Minute (120s) Group Round
+         */
+        async function startGame() {
+            await initAudio();
+
+            const rawName = document.getElementById('group-name-input').value.trim();
+            state.currentGroup = rawName || `Group ${state.groupRecords.length + 1}`;
+            state.questions = generateRoundQuestions();
+            state.currentQuestionIndex = 0;
+            state.correctCount = 0;
+            state.mistakesCount = 0;
+            state.timeLeft = ROUND_DURATION;
+            state.isPlaying = true;
+            state.isTransitioning = false;
+            state.activeDrag = null;
+
+            // Update HUD
+            document.getElementById('hud-group-name').textContent = state.currentGroup;
+            updateHUD();
+
+            showScreen('screen-game');
+            renderCurrentQuestion();
+            startTimer();
+        }
+
+        /**
+         * Continuous 60-Second Countdown Timer
+         */
+        function startTimer() {
+            clearInterval(state.timerInterval);
+            const timerEl = document.getElementById('hud-timer');
+            const timerCard = document.getElementById('timer-card');
+
+            timerEl.textContent = state.timeLeft;
+            timerEl.className = "text-6xl md:text-7xl font-bold text-amber-500 leading-none my-1 tabular-nums";
+            timerCard.classList.remove('border-rose-500', 'bg-rose-50');
+            timerCard.classList.add('border-amber-400', 'bg-white');
+
+            state.timerInterval = setInterval(() => {
+                if (!state.isPlaying) return;
+
+                state.timeLeft--;
+                timerEl.textContent = Math.max(0, state.timeLeft);
+
+                // Visual urgency under 10 seconds
+                if (state.timeLeft <= 10) {
+                    timerEl.className = "text-6xl md:text-7xl font-bold text-rose-600 leading-none my-1 tabular-nums animate-pulse";
+                    timerCard.classList.remove('border-amber-400', 'bg-white');
+                    timerCard.classList.add('border-rose-500', 'bg-rose-50');
+                }
+
+                if (state.timeLeft <= 0) {
+                    finishGroupRound(false); // Time ran out before finishing all 10
+                }
+            }, 1000);
+        }
+
+        /**
+         * Update Score, Mistakes, and Question Counter on Right Panel
+         */
+        function updateHUD() {
+            const displayQ = Math.min(state.currentQuestionIndex + 1, TOTAL_QUESTIONS);
+            document.getElementById('hud-question').textContent = `${displayQ}/${TOTAL_QUESTIONS}`;
+            document.getElementById('hud-correct').textContent = state.correctCount;
+            document.getElementById('hud-mistakes').textContent = state.mistakesCount;
+        }
+
+        /**
+         * Render Current Question:
+         * - 3 Draggable Cute Balloons at the top
+         * - Either 5-Card Alphabet Sequence (Q1–10) OR Beginning-Sound Picture Challenge (Q11–15)
+         */
+        function renderCurrentQuestion() {
+            const q = state.questions[state.currentQuestionIndex];
+            if (!q) return;
+
+            updateHUD();
+
+            // 1. Render Center Area based on question type
+            const seqContainer = document.getElementById('sequence-container');
+            seqContainer.innerHTML = '';
+
+            if (q.type === 'picture') {
+                // Picture Beginning-Sound Challenge (Max 2 Pictures + Dropzone)
+                const wrapper = document.createElement('div');
+                wrapper.className = 'flex flex-wrap items-center justify-center gap-6 md:gap-10 w-full';
+
+                // Picture Cards Container
+                const picsGroup = document.createElement('div');
+                picsGroup.className = 'flex items-center justify-center gap-4 md:gap-6';
+
+                q.pictures.forEach(pic => {
+                    const picCard = document.createElement('div');
+                    picCard.className = 'bg-white border-4 border-pink-300 rounded-3xl px-7 py-5 md:px-9 md:py-6 shadow-md flex flex-col items-center justify-center';
+                    picCard.innerHTML = `
+                        <span class="text-7xl sm:text-8xl md:text-9xl leading-none select-none">${pic.emoji}</span>
+                    `;
+                    picsGroup.appendChild(picCard);
+                });
+
+                // Arrow Indicator
+                const arrow = document.createElement('div');
+                arrow.className = 'text-3xl md:text-4xl font-bold text-sky-500 hidden sm:block';
+                arrow.textContent = '➡';
+
+                // Empty Dropzone Slot
+                const dropzone = document.createElement('div');
+                dropzone.id = 'target-dropzone';
+                dropzone.className = 'dropzone-active w-28 h-32 sm:w-32 sm:h-36 md:w-40 md:h-44 rounded-3xl border-6 border-dashed border-amber-500 flex flex-col items-center justify-center transition-all duration-150 shadow-inner relative';
+                dropzone.innerHTML = `
+                    <span class="text-4xl md:text-5xl font-bold text-amber-500/70">?</span>
+                    <span class="text-xs md:text-sm font-bold text-amber-600/80 uppercase mt-1 text-center px-1">First Letter</span>
+                `;
+
+                wrapper.appendChild(picsGroup);
+                wrapper.appendChild(arrow);
+                wrapper.appendChild(dropzone);
+                seqContainer.appendChild(wrapper);
+            } else {
+                // Standard 5-Card Alphabet Sequence Challenge
+                q.sequence.forEach((letterPair, idx) => {
+                    if (idx === q.missingIndex) {
+                        // Empty Dropzone Slot
+                        const dropzone = document.createElement('div');
+                        dropzone.id = 'target-dropzone';
+                        dropzone.className = 'dropzone-active w-24 h-28 sm:w-28 sm:h-32 md:w-36 md:h-40 rounded-3xl border-6 border-dashed border-amber-500 flex flex-col items-center justify-center transition-all duration-150 shadow-inner relative';
+                        dropzone.innerHTML = `
+                            <span class="text-4xl md:text-5xl font-bold text-amber-500/70">?</span>
+                            <span class="text-xs md:text-sm font-bold text-amber-600/80 uppercase mt-1">Drop Here</span>
+                        `;
+                        seqContainer.appendChild(dropzone);
+                    } else {
+                        // Standard Letter Card
+                        const card = document.createElement('div');
+                        card.className = 'w-24 h-28 sm:w-28 sm:h-32 md:w-36 md:h-40 bg-white border-4 border-sky-300 rounded-3xl shadow-md flex items-center justify-center';
+                        card.innerHTML = `
+                            <span class="font-school-letters text-4xl sm:text-5xl md:text-6xl font-bold text-slate-800">${letterPair}</span>
+                        `;
+                        seqContainer.appendChild(card);
+                    }
+                });
+            }
+
+            // 2. Render 3 Balloon Options at the Top
+            const dock = document.getElementById('balloon-dock');
+            dock.innerHTML = '';
+
+            // Pick 3 distinct pastel themes
+            const shuffledThemes = [...BALLOON_THEMES].sort(() => Math.random() - 0.5).slice(0, 3);
+
+            q.options.forEach((optionText, idx) => {
+                const theme = shuffledThemes[idx];
+                const slot = document.createElement('div');
+                slot.className = 'w-32 h-40 md:w-40 md:h-48 flex items-center justify-center relative';
+
+                const balloon = document.createElement('div');
+                balloon.className = 'draggable-balloon balloon-idle w-28 h-36 md:w-36 md:h-44 flex flex-col items-center justify-center select-none';
+                balloon.style.animationDelay = `${idx * 0.35}s`;
+                balloon.dataset.letter = optionText;
+                balloon.dataset.submitted = "false"; // Prevents duplicate submissions
+
+                // Cute SVG Balloon with smiling face + Big Bold Letter Pair
+                balloon.innerHTML = `
+                    <div class="relative w-full h-full flex items-center justify-center">
+                        <svg viewBox="0 0 140 175" class="w-full h-full drop-shadow-md overflow-visible">
+                            <!-- String -->
+                            <path d="M 70 142 Q 62 156 72 172" fill="none" stroke="#64748B" stroke-width="3" stroke-linecap="round"/>
+                            <!-- Balloon Knot -->
+                            <polygon points="62,142 78,142 70,132" fill="${theme.knot}" />
+                            <!-- Main Balloon Oval -->
+                            <ellipse cx="70" cy="68" rx="58" ry="66" fill="${theme.body}" stroke="${theme.border}" stroke-width="4"/>
+                            <!-- Shiny Highlight -->
+                            <ellipse cx="44" cy="40" rx="10" ry="18" transform="rotate(-25 44 40)" fill="${theme.highlight}" opacity="0.8"/>
+                            <!-- Cute Kawaii Eyes & Smile at Bottom of Balloon -->
+                            <circle cx="52" cy="108" r="3.5" fill="#1E293B"/>
+                            <circle cx="88" cy="108" r="3.5" fill="#1E293B"/>
+                            <ellipse cx="44" cy="113" rx="5" ry="2.5" fill="#FB7185" opacity="0.7"/>
+                            <ellipse cx="96" cy="113" rx="5" ry="2.5" fill="#FB7185" opacity="0.7"/>
+                            <path d="M 63 111 Q 70 118 77 111" fill="none" stroke="#1E293B" stroke-width="3" stroke-linecap="round"/>
+                        </svg>
+                        <!-- BIG BOLD LETTER PAIR -->
+                        <div class="absolute inset-0 flex items-center justify-center pb-6 pointer-events-none">
+                            <span class="font-school-letters text-4xl sm:text-5xl md:text-6xl font-bold text-slate-900 drop-shadow-[0_2px_0_rgba(255,255,255,0.85)]">
+                                ${optionText}
+                            </span>
+                        </div>
+                    </div>
+                `;
+
+                attachPointerDragEvents(balloon);
+                slot.appendChild(balloon);
+                dock.appendChild(slot);
+            });
+        }
+
+        /**
+         * Unified Pointer Events (Works smoothly for Touchscreens, Multi-touch, Stylus, and Mouse)
+         */
+        function attachPointerDragEvents(balloonEl) {
+            balloonEl.addEventListener('pointerdown', (e) => {
+                if (!state.isPlaying || state.isTransitioning) return;
+                if (balloonEl.dataset.submitted === "true") return;
+                if (state.activeDrag) return; // Only drag one balloon at a time
+
+                e.preventDefault();
+                balloonEl.setPointerCapture(e.pointerId);
+                playSound('pickup');
+
+                const rect = balloonEl.getBoundingClientRect();
+                state.activeDrag = {
+                    el: balloonEl,
+                    pointerId: e.pointerId,
+                    startX: e.clientX,
+                    startY: e.clientY,
+                    origLeft: rect.left,
+                    origTop: rect.top,
+                    width: rect.width,
+                    height: rect.height
+                };
+
+                // Fix balloon in viewport coordinates while dragging
+                balloonEl.style.position = 'fixed';
+                balloonEl.style.left = `${rect.left}px`;
+                balloonEl.style.top = `${rect.top}px`;
+                balloonEl.style.width = `${rect.width}px`;
+                balloonEl.style.height = `${rect.height}px`;
+                balloonEl.classList.add('dragging');
+            });
+
+            balloonEl.addEventListener('pointermove', (e) => {
+                if (!state.activeDrag || state.activeDrag.pointerId !== e.pointerId) return;
+                e.preventDefault();
+
+                const dx = e.clientX - state.activeDrag.startX;
+                const dy = e.clientY - state.activeDrag.startY;
+
+                const newLeft = state.activeDrag.origLeft + dx;
+                const newTop = state.activeDrag.origTop + dy;
+
+                balloonEl.style.left = `${newLeft}px`;
+                balloonEl.style.top = `${newTop}px`;
+
+                // Check hover overlap with dropzone
+                const dropzone = document.getElementById('target-dropzone');
+                if (dropzone) {
+                    if (isOverlapping(balloonEl.getBoundingClientRect(), dropzone.getBoundingClientRect())) {
+                        dropzone.classList.add('dropzone-hover');
+                    } else {
+                        dropzone.classList.remove('dropzone-hover');
+                    }
+                }
+            });
+
+            const endDragHandler = (e) => {
+                if (!state.activeDrag || state.activeDrag.pointerId !== e.pointerId) return;
+                e.preventDefault();
+
+                try {
+                    balloonEl.releasePointerCapture(e.pointerId);
+                } catch (err) {}
+
+                const dropzone = document.getElementById('target-dropzone');
+                let droppedInZone = false;
+
+                if (dropzone) {
+                    dropzone.classList.remove('dropzone-hover');
+                    droppedInZone = isOverlapping(balloonEl.getBoundingClientRect(), dropzone.getBoundingClientRect());
+                }
+
+                balloonEl.classList.remove('dragging');
+                state.activeDrag = null;
+
+                if (droppedInZone && !state.isTransitioning && balloonEl.dataset.submitted === "false") {
+                    evaluateDrop(balloonEl, dropzone);
+                } else {
+                    snapBalloonBack(balloonEl);
+                }
+            };
+
+            balloonEl.addEventListener('pointerup', endDragHandler);
+            balloonEl.addEventListener('pointercancel', endDragHandler);
+        }
+
+        /**
+         * Generous bounding-box overlap detection for kid-friendly touchscreen drops
+         */
+        function isOverlapping(rect1, rect2) {
+            const centerX = rect1.left + rect1.width / 2;
+            const centerY = rect1.top + rect1.height / 2;
+            const pad = 28; // Extra forgiveness margin around dropzone
+            return (
+                centerX >= rect2.left - pad &&
+                centerX <= rect2.right + pad &&
+                centerY >= rect2.top - pad &&
+                centerY <= rect2.bottom + pad
+            );
+        }
+
+        /**
+         * Return balloon smoothly to its dock slot if dropped outside or wrong
+         */
+        function snapBalloonBack(balloonEl) {
+            balloonEl.style.position = '';
+            balloonEl.style.left = '';
+            balloonEl.style.top = '';
+            balloonEl.style.width = '';
+            balloonEl.style.height = '';
+        }
+
+        /**
+         * Evaluate Student Answer Drop
+         */
+        function evaluateDrop(balloonEl, dropzone) {
+            const q = state.questions[state.currentQuestionIndex];
+            const chosenLetter = balloonEl.dataset.letter;
+
+            if (chosenLetter === q.correctAnswer) {
+                // CORRECT ANSWER!
+                balloonEl.dataset.submitted = "true";
+                state.isTransitioning = true;
+                state.correctCount++;
+                updateHUD();
+                playSound('correct');
+
+                // Show filled answer inside dropzone with celebratory animation
+                dropzone.className = 'animate-pop w-24 h-28 sm:w-28 sm:h-32 md:w-36 md:h-40 bg-emerald-400 border-4 border-emerald-600 rounded-3xl shadow-lg flex items-center justify-center';
+                dropzone.innerHTML = `
+                    <span class="font-school-letters text-4xl sm:text-5xl md:text-6xl font-bold text-white">${chosenLetter}</span>
+                `;
+
+                // Hide the dragged balloon since it snapped into the box
+                balloonEl.style.visibility = 'hidden';
+
+                showFeedbackBanner("🎉 AWESOME! +1", "bg-emerald-500 text-white");
+
+                // Automatically advance to next question after brief happy animation
+                setTimeout(() => {
+                    if (!state.isPlaying) return;
+                    state.currentQuestionIndex++;
+                    state.isTransitioning = false;
+
+                    if (state.currentQuestionIndex >= TOTAL_QUESTIONS) {
+                        finishGroupRound(true); // Completed all 15 questions!
+                    } else {
+                        renderCurrentQuestion();
+                    }
+                }, 650);
+
+            } else {
+                // WRONG ANSWER!
+                // Count as 1 mistake, do NOT advance question, allow retry
+                state.mistakesCount++;
+                updateHUD();
+                playSound('wrong');
+
+                // Snap balloon back to top dock & shake
+                snapBalloonBack(balloonEl);
+                balloonEl.classList.remove('animate-shake');
+                void balloonEl.offsetWidth; // Force reflow
+                balloonEl.classList.add('animate-shake');
+
+                dropzone.classList.remove('animate-shake');
+                void dropzone.offsetWidth;
+                dropzone.classList.add('animate-shake');
+
+                showFeedbackBanner("Oops! Try again!", "bg-rose-500 text-white");
+            }
+        }
+
+        /**
+         * Show Temporary Feedback Pill
+         */
+        let feedbackTimeout = null;
+        function showFeedbackBanner(text, colorClasses) {
+            const el = document.getElementById('feedback-text');
+            el.textContent = text;
+            el.className = `transition-opacity duration-200 text-2xl md:text-3xl font-bold px-6 py-1.5 rounded-full shadow-md opacity-100 ${colorClasses}`;
+            clearTimeout(feedbackTimeout);
+            feedbackTimeout = setTimeout(() => {
+                el.classList.remove('opacity-100');
+                el.classList.add('opacity-0');
+            }, 900);
+        }
+
+        /**
+         * Finish Current Group Round & Record Stats
+         */
+        function finishGroupRound(completedAllQuestions) {
+            state.isPlaying = false;
+            clearInterval(state.timerInterval);
+
+            const timeUsed = completedAllQuestions ? (ROUND_DURATION - state.timeLeft) : ROUND_DURATION;
+
+            // Save record for group competition leaderboard
+            const record = {
+                id: Date.now(),
+                groupName: state.currentGroup,
+                completedAll: completedAllQuestions,
+                correctCount: state.correctCount,
+                mistakes: state.mistakesCount,
+                timeUsed: timeUsed
+            };
+            state.groupRecords.push(record);
+            updateSavedBadge();
+
+            if (completedAllQuestions) {
+                playSound('win');
+            }
+
+            // Populate Round Summary Screen
+            const badge = document.getElementById('round-end-badge');
+            const title = document.getElementById('round-end-title');
+
+            if (completedAllQuestions) {
+                badge.textContent = `⭐ ALL ${TOTAL_QUESTIONS} COMPLETED! ⭐`;
+                badge.className = "bg-emerald-500 text-white text-xl font-bold px-6 py-2 rounded-full mb-3 shadow";
+                title.textContent = `${state.currentGroup} Finished!`;
+                document.getElementById('res-status').textContent = `${TOTAL_QUESTIONS}/${TOTAL_QUESTIONS} Done`;
+            } else {
+                badge.textContent = "⏰ TIME'S UP!";
+                badge.className = "bg-amber-500 text-white text-xl font-bold px-6 py-2 rounded-full mb-3 shadow";
+                title.textContent = `${state.currentGroup} – Time Expired!`;
+                document.getElementById('res-status').textContent = `${state.correctCount}/${TOTAL_QUESTIONS} Done`;
+            }
+
+            document.getElementById('res-time').textContent = `${timeUsed}s`;
+            document.getElementById('res-correct').textContent = `${state.correctCount}/${TOTAL_QUESTIONS}`;
+            document.getElementById('res-mistakes').textContent = `${state.mistakesCount}`;
+
+            showScreen('screen-round-end');
+        }
+
+        function updateSavedBadge() {
+            const btn = document.getElementById('btn-view-winner-setup');
+            const badge = document.getElementById('saved-count-badge');
+            if (state.groupRecords.length > 0) {
+                btn.classList.remove('hidden');
+                badge.textContent = state.groupRecords.length;
+            } else {
+                btn.classList.add('hidden');
+            }
+        }
+
+        /**
+         * Prepare Setup Screen for the Next Group
+         */
+        function prepareNextGroup() {
+            const nextNum = state.groupRecords.length + 1;
+            document.getElementById('group-name-input').value = `Group ${nextNum}`;
+            showScreen('screen-setup');
+        }
+
+        /**
+         * Play Again (Opens Setup Screen Ready to Start Immediately)
+         */
+        function playAgainSameGroup() {
+            document.getElementById('group-name-input').value = state.currentGroup;
+            showScreen('screen-setup');
+        }
+
+        /**
+         * Show Winner Screen & Rank All Groups According to Official Rules:
+         * 1. Groups that finish all 10 questions rank above groups that do not finish.
+         * 2. Among groups that finish, fewest mistakes wins.
+         * 3. If mistakes are equal, fastest completion time wins.
+         * 4. Among groups that do not finish, higher correct answers rank first, then fewest mistakes.
+         */
+        function showWinnerScreen() {
+            const sorted = [...state.groupRecords].sort((a, b) => {
+                // Rule 1: Finished all 10 ranks higher
+                if (a.completedAll !== b.completedAll) {
+                    return a.completedAll ? -1 : 1;
+                }
+                if (a.completedAll && b.completedAll) {
+                    // Rule 2: Fewest mistakes wins
+                    if (a.mistakes !== b.mistakes) {
+                        return a.mistakes - b.mistakes;
+                    }
+                    // Rule 3: Fastest completion time wins
+                    return a.timeUsed - b.timeUsed;
+                } else {
+                    // Rule 4: Both did not finish -> more questions completed ranks higher
+                    if (a.correctCount !== b.correctCount) {
+                        return b.correctCount - a.correctCount;
+                    }
+                    return a.mistakes - b.mistakes;
+                }
+            });
+
+            const tbody = document.getElementById('leaderboard-body');
+            tbody.innerHTML = '';
+
+            if (sorted.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="py-8 text-center text-slate-400">
+                            No group scores recorded yet. Tap NEXT GROUP to play!
+                        </td>
+                    </tr>
+                `;
+            } else {
+                sorted.forEach((rec, index) => {
+                    const rank = index + 1;
+                    let rankBadge = `<span class="inline-block w-10 h-10 leading-10 text-center rounded-full bg-slate-200 text-slate-700">${rank}</span>`;
+                    let rowBg = "bg-white";
+
+                    if (rank === 1) {
+                        rankBadge = `<span class="text-3xl">🥇</span>`;
+                        rowBg = "bg-amber-100/90 border-2 border-amber-400";
+                    } else if (rank === 2) {
+                        rankBadge = `<span class="text-3xl">🥈</span>`;
+                        rowBg = "bg-slate-100";
+                    } else if (rank === 3) {
+                        rankBadge = `<span class="text-3xl">🥉</span>`;
+                        rowBg = "bg-orange-50";
+                    }
+
+                    const statusLabel = rec.completedAll
+                        ? `<span class="bg-emerald-500 text-white text-sm px-3 py-1 rounded-full">${TOTAL_QUESTIONS}/${TOTAL_QUESTIONS} Finished</span>`
+                        : `<span class="bg-amber-500 text-white text-sm px-3 py-1 rounded-full">${rec.correctCount}/${TOTAL_QUESTIONS} Done</span>`;
+
+                    const timeDisplay = rec.completedAll ? `${rec.timeUsed}s` : `${ROUND_DURATION}s (Time Out)`;
+
+                    const tr = document.createElement('tr');
+                    tr.className = `border-b-2 border-sky-100 ${rowBg}`;
+                    tr.innerHTML = `
+                        <td class="py-3 px-3">${rankBadge}</td>
+                        <td class="py-3 px-3 text-slate-900">${escapeHtml(rec.groupName)}</td>
+                        <td class="py-3 px-3 text-center">${statusLabel}</td>
+                        <td class="py-3 px-3 text-center text-rose-600">${rec.mistakes}</td>
+                        <td class="py-3 px-3 text-right text-sky-700">${timeDisplay}</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+
+            cancelResetScores();
+            showScreen('screen-winner');
+            launchCelebrationConfetti();
+        }
+
+        /**
+         * Trigger Colorful Confetti Celebration on Winner Screen
+         */
+        function launchCelebrationConfetti() {
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 100,
+                    spread: 80,
+                    origin: { y: 0.6 }
+                });
+            }
+        }
+
+        /**
+         * Inline Score Reset Controls (Avoids native confirm() popups)
+         */
+        function confirmResetScores() {
+            document.getElementById('reset-confirm-bar').classList.remove('hidden');
+        }
+
+        function cancelResetScores() {
+            document.getElementById('reset-confirm-bar').classList.add('hidden');
+        }
+
+        function executeResetScores() {
+            state.groupRecords = [];
+            updateSavedBadge();
+            cancelResetScores();
+            document.getElementById('group-name-input').value = 'Group 1';
+            showScreen('screen-setup');
+        }
+
+        /**
+         * Simple HTML Sanitizer for Group Names
+         */
+        function escapeHtml(str) {
+            return str.replace(/[&<>"']/g, function(m) {
+                return {
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    '"': '&quot;',
+                    "'": '&#039;'
+                }[m];
+            });
+        }
+    </script>
+</body>
+</html>
